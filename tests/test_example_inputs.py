@@ -14,3 +14,16 @@ class TestDay01(unittest.TestCase):
 
     def test_day_01_part_02(self):
         self.assertEqual(advent_of_code.day_01_part_02(self.lines), 193050)
+
+class TestDay02(unittest.TestCase):
+
+    def test_day_02_part_01(self):
+        self.assertEqual(advent_of_code.day_02_part_01(["roygbv"]), 11)
+        self.assertEqual(advent_of_code.day_02_part_01(["vbgyor"]), 30)
+        self.assertEqual(advent_of_code.day_02_part_01(["vvvvvv"]), 35)
+
+    def test_day_02_part_02(self):
+        self.assertEqual(advent_of_code.day_02_part_02(["rybryb"]), 32)
+        self.assertEqual(advent_of_code.day_02_part_02(["vrvbvg"]), 33)
+        self.assertEqual(advent_of_code.day_02_part_02(["groovyyoyo"]), 55)
+        self.assertEqual(advent_of_code.day_02_part_02(["roygbvroygbvroygbv"]), 103)

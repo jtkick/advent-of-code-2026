@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+from collections import deque
 import math
 import pathlib
 import sys
@@ -44,6 +45,27 @@ def day_01_part_01(lines):
 def day_01_part_02(lines):
     lines = [int(l) for l in lines]
     return math.prod(sorted(set(lines), key=lambda x: lines.count(x))[0:3])
+
+def day_02_part_01(lines):
+    inp = lines[0]
+    window = deque(list("oygbvr"))
+
+    total_dist = 0
+    for char in inp:
+        ind = window.index(char) + 1
+        total_dist += ind
+        window.rotate(-1 * ind)
+
+    return total_dist
+
+def day_02_part_02(lines):
+    inp = lines[0]
+
+    def key(v):
+        l = ['r', 'v', 'b', 'g', 'y', 'o']
+        return l.index(v)
+
+    return day_02_part_01([''.join(sorted(inp, key=key))])
 
 if __name__ == "__main__":
     main()
