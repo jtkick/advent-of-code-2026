@@ -59,13 +59,9 @@ def day_02_part_01(lines):
     return total_dist
 
 def day_02_part_02(lines):
-    inp = lines[0]
-
-    def key(v):
-        l = ['r', 'v', 'b', 'g', 'y', 'o']
-        return l.index(v)
-
-    return day_02_part_01([''.join(sorted(inp, key=key))])
+    return day_02_part_01(
+        [''.join(sorted(lines[0], key=lambda x: "rvbgyo".index(x)))]
+    )
 
 if __name__ == "__main__":
     main()
