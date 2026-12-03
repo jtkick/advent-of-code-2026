@@ -63,5 +63,28 @@ def day_02_part_02(lines):
         [''.join(sorted(lines[0], key=lambda x: "rvbgyo".index(x)))]
     )
 
+def day_03_part_01(lines, rotate=False):
+
+    # Assume first line length is same as input height
+    size = len(lines[0])
+
+    num_squares = 0
+    for window_size in range(2, size+1):
+        for y in range(0, size - window_size + 1):
+            for x in range(0, size - window_size + 1):
+                for r in range(0, window_size - 1 if rotate else 1):
+                    square_present = \
+                        lines[y][x+r] == '#' and \
+                        lines[y+r][x+window_size-1] == '#' and \
+                        lines[y+window_size-1-r][x] == '#' and \
+                        lines[y+window_size-1][x+window_size-1-r] == '#'
+                    if square_present:
+                        num_squares += 1
+
+    return num_squares
+
+def day_03_part_02(lines):
+    return day_03_part_01(lines, rotate=True)
+
 if __name__ == "__main__":
     main()

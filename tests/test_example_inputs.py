@@ -27,3 +27,68 @@ class TestDay02(unittest.TestCase):
         self.assertEqual(advent_of_code.day_02_part_02(["vrvbvg"]), 33)
         self.assertEqual(advent_of_code.day_02_part_02(["groovyyoyo"]), 55)
         self.assertEqual(advent_of_code.day_02_part_02(["roygbvroygbvroygbv"]), 103)
+
+class TestDay03(unittest.TestCase):
+
+    def test_day_03_part_01(self):
+        self.assertEqual(advent_of_code.day_03_part_01(
+            [
+                "#...#",
+                ".....",
+                ".....",
+                ".....",
+                "#...#"
+            ]), 1
+        )
+
+        self.assertEqual(advent_of_code.day_03_part_01(
+            [
+                ".#..#",
+                ".....",
+                ".....",
+                ".#..#",
+                "....."
+            ]), 1
+        )
+
+        self.assertEqual(advent_of_code.day_03_part_01(
+            [
+                ".....",
+                ".....",
+                ".##..",
+                ".##..",
+                "....."
+            ]), 1
+        )
+
+        self.assertEqual(advent_of_code.day_03_part_01(
+            [
+                "#.###",
+                ".##.#",
+                "##.##",
+                ".#.#.",
+                ".##.#"
+            ]), 1
+        )
+
+        self.assertEqual(advent_of_code.day_03_part_01(
+            [
+                "#####",
+                "#####",
+                "#####",
+                "#####",
+                "#####"
+            ]), 30
+        )
+
+    def test_day_03_part_02(self):
+        
+        self.assertEqual(advent_of_code.day_03_part_02(
+            [
+                "#.###",
+                ".##.#",
+                "##.##",
+                ".#.#.",
+                ".##.#"
+            ]), 5
+        )
