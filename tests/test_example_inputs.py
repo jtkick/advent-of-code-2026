@@ -92,3 +92,38 @@ class TestDay03(unittest.TestCase):
                 ".##.#"
             ]), 5
         )
+
+class TestDay04(unittest.TestCase):
+
+    def test_day_04_part_01_example_01(self):
+        self.assertEqual(advent_of_code.day_04_part_01(['rgbrgbrgbr']), 3)
+    def test_day_04_part_01_example_02(self):
+        self.assertEqual(advent_of_code.day_04_part_01(['o??v???y']), 5)
+    def test_day_04_part_01_example_03(self):
+        self.assertEqual(advent_of_code.day_04_part_01(['??bg?v??']), 4)
+    def test_day_04_part_01_example_04(self):
+        self.assertEqual(advent_of_code.day_04_part_01(['??b?????']), 1)
+    def test_day_04_part_01_example_05(self):
+        self.assertEqual(advent_of_code.day_04_part_01(['????????']), 1)
+
+    def test_day_04_part_02_example_01(self):
+        self.assertEqual(advent_of_code.day_04_part_02(
+                [
+                    "rro??",
+                    "?g",
+                    "?g???",
+                    "??r?????",
+                    "??g?",
+                    "??",
+                    "yy?v?o",
+                    "???v",
+                    "b?g??",
+                    "?y??v?or",
+                    "????r?o",
+                    "??",
+                    "?????",
+                    "?r??v?r"
+                ]
+            ),
+            16
+        )

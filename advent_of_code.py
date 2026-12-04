@@ -86,5 +86,22 @@ def day_03_part_01(lines, rotate=False):
 def day_03_part_02(lines):
     return day_03_part_01(lines, rotate=True)
 
+def day_04_part_01(lines):
+
+    def find_min_length(line):
+        for slice_size in range(1, len(line)+1):
+            for slice_pos in range(0, slice_size):
+                vertical_slice = line[slice(0+slice_pos, len(line), slice_size)]
+                if len(set(vertical_slice) - set('?')) > 1:
+                    break
+            else:
+                return slice_size
+        raise Exception("Not reachable")
+
+    return sum([find_min_length(line) for line in lines])
+
+def day_04_part_02(lines):
+    return day_04_part_01([''.join(lines)])
+
 if __name__ == "__main__":
     main()
