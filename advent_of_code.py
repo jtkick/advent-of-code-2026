@@ -104,11 +104,11 @@ def day_04_part_01(lines):
 def day_04_part_02(lines):
     return day_04_part_01([''.join(lines)])
 
-def day_05_part_01(lines, max_length=None):
+def day_05_part_01(lines, max_buttons=3):
 
     ops = lines[0].split(' ')
 
-    def apply_op(num, op, max_length=None):
+    def apply_op(num, op, max_length=4):
         if "bksp" in op:
             ret = int(str(num)[:-1] or 0)
         elif "oct" in op:
@@ -127,17 +127,21 @@ def day_05_part_01(lines, max_length=None):
         return ret
 
     # Get all possible numbers
-    possible_numbers = set()
-    for num_buttons in range(1, 4):
-        for permutation in product(ops, repeat=num_buttons):
-            val = 0
-            for op in permutation:
-                val = apply_op(val, op, max_length=None)
-            possible_numbers.add(val)
-    return sum(possible_numbers)
+    found_numbers = set([0])
+    for num_buttons in range(1, max_buttons+1 if max_buttons else len(ops)**2):
+        # Apply every possible operation to each found number
+        new_numbers = set()
+        for found_number in found_numbers:
+            new_numbers |= set([apply_op(found_number, op) for op in ops])
+        # If we found no new numbers this run, we never will, so end loop
+        if len(new_numbers) < 1:
+            break
+        # Remember new found numbers for next run
+        found_numbers |= new_numbers
+    return sum(found_numbers)
 
 def day_05_part_02(lines):
-    return day_05_part_01(lines, max_length=4)
+    return day_05_part_01(lines, max_buttons=None)
 
 if __name__ == "__main__":
     main()
