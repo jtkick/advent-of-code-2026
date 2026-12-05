@@ -127,3 +127,21 @@ class TestDay04(unittest.TestCase):
             ),
             16
         )
+
+class TestDay05(unittest.TestCase):
+
+    def test_day_05_part_01(self):
+        self.assertEqual(
+            advent_of_code.day_05_part_01(
+                ["[9] [*9] [/2] [1->9] [oct] [bksp]"]
+            ),
+            4268
+        )
+
+    def test_day_05_part_02(self):
+        self.assertEqual(
+            advent_of_code.day_05_part_02(
+                ["[9] [*9] [/2] [1->9] [oct] [bksp]"]
+            ),
+            35332647
+        )

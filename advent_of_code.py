@@ -2,6 +2,7 @@
 
 import argparse
 from collections import deque
+from itertools import product
 import math
 import pathlib
 import sys
@@ -102,6 +103,41 @@ def day_04_part_01(lines):
 
 def day_04_part_02(lines):
     return day_04_part_01([''.join(lines)])
+
+def day_05_part_01(lines, max_length=None):
+
+    ops = lines[0].split(' ')
+
+    def apply_op(num, op, max_length=None):
+        if "bksp" in op:
+            ret = int(str(num)[:-1] or 0)
+        elif "oct" in op:
+            ret = int(f"{num:o}")
+        elif "->" in op:
+            ret = int(str(num).replace(op[1], op[4]))
+        elif op[1] == '/':
+            ret = num // int(op[2])
+        elif op[1] == '*':
+            ret = num * int(op[2])
+        else:
+            ret = int(f"{num}{op[1]}")
+        
+        if max_length and len(str(ret)) > max_length:
+            return num
+        return ret
+
+    # Get all possible numbers
+    possible_numbers = set()
+    for num_buttons in range(1, 4):
+        for permutation in product(ops, repeat=num_buttons):
+            val = 0
+            for op in permutation:
+                val = apply_op(val, op, max_length=None)
+            possible_numbers.add(val)
+    return sum(possible_numbers)
+
+def day_05_part_02(lines):
+    return day_05_part_01(lines, max_length=4)
 
 if __name__ == "__main__":
     main()
