@@ -4,7 +4,9 @@ import argparse
 from collections import deque
 from itertools import product
 import math
+import numpy as np
 import pathlib
+import re
 import sys
 
 def main():
@@ -142,6 +144,98 @@ def day_05_part_01(lines, max_buttons=3):
 
 def day_05_part_02(lines):
     return day_05_part_01(lines, max_buttons=None)
+
+def day_06_part_01(lines):
+
+    # Build tree
+    tree = {}
+    for line in lines:
+        node = int(line.split('-')[0])
+        connections = {int(v) for v in line.split('-')[1].split(',')}
+        tree.setdefault(node, set()).update(connections)
+        for conn in connections:
+            tree.setdefault(conn, set()).add(node)
+
+    # Progressively strip away edges of grid
+    while len(tree) > 1:
+        # Edges have two or three connections
+        edges = {k for k, v in tree.items() if len(v) < 4}
+        # Drop these nodes
+        tree = {k: v-edges for k, v in tree.items() if k not in edges}
+    return list(tree.keys())[0]
+
+def day_06_part_02(lines, refs=[(47,30), (29,59), (56,35)], target=2026):
+    
+    # Build tree into 2d array
+    unique_numbers = {int(v) for v in re.split(r"[-,]", ','.join(lines))}
+    size = math.sqrt(len(unique_numbers))
+    assert(size.is_integer())
+    size = int(size)
+    grid = np.zeros((size, size), dtype=int)
+
+    # Build tree
+    tree = {}
+    for line in lines:
+        node = int(line.split('-')[0])
+        connections = {int(v) for v in line.split('-')[1].split(',')}
+        tree.setdefault(node, set()).update(connections)
+        for conn in connections:
+            tree.setdefault(conn, set()).add(node)
+
+    # Build grid
+    for y in range(size):
+        for x in range(size):
+            # Find a node that fits in this spot
+            # First, see what connections it should have
+            num_connections = 4
+            connections = set()
+            if x == 0 or x == size-1:  # If we are at the left or right edge
+                num_connections -= 1
+            if x > 0:
+                connections.add(grid[y][x-1])
+            if y == 0 or y == size-1:  # If we are at the top or bottom edge
+                num_connections -= 1
+            if y > 0:
+                connections.add(grid[y-1][x])
+            # Find a node that matches this criteria
+            for k, v in tree.items():
+                if len(v) == num_connections and connections.issubset(v):
+                    grid[y][x] = k
+                    del tree[k]
+                    break
+            else:
+                raise Exception("Unreachable")
+    
+    # Grid built; orient properly
+    # Get first 3 light coords
+    lights_pos = []
+    for i in range(1, 4):
+        lights_pos.append(np.argwhere(grid == i))
+    # Brute force again ig
+    found = False
+    for flipped in [False, True]:
+        flipped = grid if not flipped else np.fliplr(grid)
+        for rotations in range(0, 4):
+            adjusted_grid = np.rot90(flipped, k=rotations)
+            # Determine if correct orientation
+            one_loc = np.argwhere(adjusted_grid == 1)
+            two_rel_one = (refs[1][1] - refs[0][1], refs[1][0] - refs[0][0])
+            three_rel_one = (refs[2][1] - refs[0][1], refs[2][0] - refs[0][0])
+            if (np.array(two_rel_one) == np.argwhere(adjusted_grid == 2) - np.array(one_loc)).all() and \
+               (np.array(three_rel_one) == np.argwhere(adjusted_grid == 3) - np.array(one_loc)).all():
+               grid = adjusted_grid
+               found = True
+               break
+        if found:
+            break
+
+    # Oriented, now compute loc
+    target_loc = np.argwhere(grid == target)
+    origin = np.array((refs[0][1], refs[0][0])) - np.argwhere(grid == 1)
+    result = origin + target_loc
+
+    # Go back to x,y
+    return (int(result[0][1]), int(result[0][0]))
 
 if __name__ == "__main__":
     main()

@@ -145,3 +145,23 @@ class TestDay05(unittest.TestCase):
             ),
             35332647
         )
+
+class TestDay06(unittest.TestCase):
+
+    def test_day_06_part_01(self):
+        self.assertEqual(
+            advent_of_code.day_06_part_01(
+                ["7-8", "6-9,8", "1-4,6", "5-7,6,2", "9-2,4", "3-1", "8-3"]
+            ),
+            6
+        )
+
+    def test_day_06_part_02(self):
+        self.assertEqual(
+            advent_of_code.day_06_part_02(
+                ["7-8", "6-9,8", "1-4,6", "5-7,6,2", "9-2,4", "3-1", "8-3"],
+                [(11, 20), (10, 22), (12, 20)],
+                7
+            ),
+            (12, 22)
+        )
