@@ -309,5 +309,22 @@ def day_07_part_01(lines, label="SHOVEL"):
 def day_07_part_02(lines):
     return day_07_part_01(lines, label="X")
 
+def day_08_part_01(lines):
+
+    # Parse inputs
+    seed = lines[0].split(": ")[1]
+    start = int(lines[1].split(": ")[1])
+    length = int(lines[2].split(": ")[1])
+
+    expanded = seed
+    i = 0
+    while len(expanded) < (start + length):
+        expanded += expanded[i: (2*i)+1][::-1]
+        i+=1
+    return expanded[start-1:start-1+length]
+
+def day_08_part_02(lines):
+    return 0
+
 if __name__ == "__main__":
     main()

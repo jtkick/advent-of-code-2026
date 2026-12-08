@@ -184,3 +184,15 @@ class TestDay07(unittest.TestCase):
             ),
             (10185, 13797)
         )
+
+class TestDay08(unittest.TestCase):
+
+    def test_day_08_part_01(self):
+        self.assertEqual(
+            advent_of_code.day_08_part_01([
+                "Seed: abcde",
+                "Password start: 60",
+                "Password length: 8"
+            ]),
+            "dceacbed"
+        )
