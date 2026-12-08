@@ -237,5 +237,77 @@ def day_06_part_02(lines, refs=[(47,30), (29,59), (56,35)], target=2026):
     # Go back to x,y
     return (int(result[0][1]), int(result[0][0]))
 
+def day_07_part_01(lines, label="SHOVEL"):
+    def loc_from_str(s):
+        return (int(s.split(',')[0]), int(s.split(',')[1]))
+
+    def add(p1, p2):
+        return tuple(a + b for a, b in zip(p1, p2))
+
+    def between(p1, p2):
+        sum = add(p1, p2)
+        return (sum[0]//2, sum[1]//2)
+
+    def extrapolate(p1, p2):
+        return add((2*p1[0], 2*p1[1]), (-p2[0], -p2[1]))
+
+    # Put all locations in dict for easy lookup
+    map = {l.split(' ')[0]: l.split(' ')[2:] for l in lines}
+    # solution = {"function": func(), "args": [a, b]}
+    solutions = {}
+    solved = {}
+    for k, v in map.items():
+        if v[0] == "at":
+            solved[k] = loc_from_str(v[-1])
+        elif v[1] == "from":
+            p1 = loc_from_str(v[0])
+            solutions.setdefault(k, []).append({
+                "function": add,
+                "args": [p1, v[-1]]
+            })
+            solutions.setdefault(v[-1], []).append({
+                "function": add,
+                "args": [(-p1[0], -p1[1]), k]
+            })
+        elif v[0] == "between":
+            solutions.setdefault(k, []).append({
+                "function": between,
+                "args": [v[1], v[-1]]
+            })
+            solutions.setdefault(v[1], []).append({
+                "function": extrapolate,
+                "args": [k, v[-1]]
+            })
+            solutions.setdefault(v[-1], []).append({
+                "function": extrapolate,
+                "args": [k, v[1]]
+            })
+
+    while len(solutions) > 1:
+        new_solves = {}
+        for solved_label, location in solved.items():
+            # See if any solutions can be determined
+            to_del = []
+            for solution_label, solution_options in solutions.items():
+                for solution in solution_options:
+                    solution["args"] = [location if x == solved_label else x for x in solution["args"]]
+                    if all(type(x) is tuple for x in solution["args"]):
+                        new_solves[solution_label] = solution["function"](*solution["args"])
+                        to_del.append(solution_label)
+                        break
+        solved |= new_solves
+        print(new_solves)
+        assert(len(new_solves) > 1)
+        for to in to_del:
+            del solutions[to]
+        if label in solved:
+            print(label, ":", solved[label])
+            return solved[label]
+
+    return get_location(label)
+
+def day_07_part_02(lines):
+    return day_07_part_01(lines, label="X")
+
 if __name__ == "__main__":
     main()
