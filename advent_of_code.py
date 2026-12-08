@@ -2,11 +2,13 @@
 
 import argparse
 from collections import deque
+from fractions import Fraction
 from itertools import product
 import math
 import numpy as np
 import pathlib
 import re
+import sympy as sp
 import sys
 
 def main():
@@ -244,12 +246,25 @@ def day_07_part_01(lines, label="SHOVEL"):
     def add(p1, p2):
         return tuple(a + b for a, b in zip(p1, p2))
 
+    def divide(p, d):
+        assert(p[0]/d.is_integer())
+        assert(p[1]/d.is_integer())
+        return tuple(p[0]//d, p[1]//d)
+
+    def multiply(p, m):
+        return (p[0]*m, p[1]*m)
+
     def between(p1, p2):
         sum = add(p1, p2)
         return (sum[0]//2, sum[1]//2)
 
     def extrapolate(p1, p2):
         return add((2*p1[0], 2*p1[1]), (-p2[0], -p2[1]))
+
+    # Gather instructions
+    map = [l.split(' ') for l in lines]
+
+    return get_location("X")
 
     # Put all locations in dict for easy lookup
     map = {l.split(' ')[0]: l.split(' ')[2:] for l in lines}
@@ -306,8 +321,82 @@ def day_07_part_01(lines, label="SHOVEL"):
 
     return get_location(label)
 
-def day_07_part_02(lines):
-    return day_07_part_01(lines, label="X")
+def day_07_part_02(lines, label='X'):
+
+    def loc_from_str(s):
+        return (Fraction(int(s.split(',')[0])), Fraction(int(s.split(',')[1])))
+
+    def add(p1, p2):
+        return tuple(a + b for a, b in zip(p1, p2))
+
+    def multiply(p, m):
+        return (p[0]*m, p[1]*m)
+
+    solutions = []
+    for line in lines:
+        line = line.split(' ')
+        if line[2] == "at":
+            solutions.append({line[0]: Fraction(1), "const": loc_from_str(line[3])})
+        elif line[3] == "from":
+            solutions.append({line[0]: Fraction(1), line[4]: Fraction(-1), "const": loc_from_str(line[2])})
+        elif line[2] == "between":
+            solutions.append({line[0]: Fraction(2), line[3]: Fraction(-1), line[5]: Fraction(-1), "const": (Fraction(0), Fraction(0))})
+
+    # Start with the one we're looking for
+    solved = {}
+    for i, solution in enumerate(solutions):
+        if label in solution:
+            solved = solution
+            solutions.pop(i)
+            break
+
+    # While we still have unknowns
+    while True:
+        unknowns = {k: v for k, v in solved.items() if k not in [label, "const"]}
+        if not len(unknowns):
+            break
+        print(unknowns)
+        # Find equation with an unknown
+        unknown = list(unknowns)[0]
+        for i, solution in enumerate(solutions):
+            if unknown in solution:
+                # Scale to unknown
+                scale = solution[unknown]
+                for k, v in solution.items():
+                    if type(v) is tuple:
+                        solution[k] = (solution[k][0] / scale, solution[k][1] / scale)
+                    else:
+                        solution[k] = solution[k] /scale
+                solutions.pop(i)
+
+                # Now replace the unknown with the new equation wherever it appears
+                for sol in solutions:
+                    if unknown in sol:
+                        scale = sol[unknown]
+                        for k, v in solution.items():
+                            if k == "const":
+                                sol[k] = add(sol.get(k, (0, 0)), multiply(v, -scale))
+                            else:
+                                sol[k] = sol.get(k, 0) + (-scale) * v
+                            if sol[k] == 0:
+                                del sol[k]
+                scale = solved[unknown]
+                for k, v in solution.items():
+                    if k == "const":
+                        solved[k] = add(solved.get(k, (0, 0)), multiply(v, -scale))
+                    else:
+                        solved[k] = solved.get(k, 0) + (-scale) * v
+
+                solved = {k: v for k, v in solved.items() if v != 0}
+
+                break
+        else:
+            raise Exception(f"No solution found for: {unknown}")
+
+    assert(len({k: v for k, v in solved.items() if k not in [label, "const"]}) == 0)
+
+    print(solved["const"])
+    return (int(solved["const"][0]), int(solved["const"][1]))
 
 def day_08_part_01(lines):
 
