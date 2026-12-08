@@ -323,8 +323,21 @@ def day_08_part_01(lines):
         i+=1
     return expanded[start-1:start-1+length]
 
+
 def day_08_part_02(lines):
-    return 0
+
+    seed = lines[0].split(": ")[1]
+    start = int(lines[1].split(": ")[-1])+100000000000000
+    length = int(lines[2].split(": ")[1])
+
+    def get_char(pos):
+        if int(pos) < len(seed):
+            return seed[int(pos)]
+        step = math.floor(((-1 + math.sqrt(1 + (8 * (pos - len(seed)))))/2) + 1)
+        length = len(seed) + ((step * (step + 1)) / 2)
+        return get_char((step - 1) + (length - 1 - pos))
+
+    return "".join([get_char(i) for i in range(start-1, start+length-1)])
 
 if __name__ == "__main__":
     main()
