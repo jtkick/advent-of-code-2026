@@ -428,5 +428,241 @@ def day_08_part_02(lines):
 
     return "".join([get_char(i) for i in range(start-1, start+length-1)])
 
+def day_09_part_01(lines):
+
+    options = {'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
+    height = len(lines)
+    width  = len(lines[0])
+    lines = [[c for c in line] for line in lines]
+    while True:
+        changed = 0
+        for y in range(0, height):
+            for x in range(0, width):
+                if lines[y][x] != '.':
+                    continue
+                remaining_options = set(k for k in options)
+                # Check all four directions
+                # Up
+                if y - 1 < 0 or lines[y-1][x] in "#-LJ":
+                    remaining_options -= set(['|', 'L', 'J'])
+                elif lines[y-1][x] != '.':
+                    remaining_options -= set(['-', 'F', '7'])
+                if x + 1 >= width or lines[y][x+1] in "#|FL":
+                    remaining_options -= set(['-', 'F', 'L'])
+                elif lines[y][x+1] != '.':
+                    remaining_options -= set(['|', '7', 'J'])
+                if y + 1 >= height or lines[y+1][x] in "#-F7":
+                    remaining_options -= set(['|', 'F', '7'])
+                elif lines[y+1][x] != '.':
+                    remaining_options -= set(['-', 'L', 'J'])
+                if x - 1 < 0 or lines[y][x-1] in "#|7J":
+                    remaining_options -= set(['-', 'J', '7'])
+                elif lines[y][x-1] != '.':
+                    remaining_options -= set(['|', 'F', 'L'])
+
+                # If only one options left, use it
+                if len(remaining_options) == 1:
+                    lines[y][x] = list(remaining_options)[0]
+                    changed += 1
+        if changed == 0:
+            break
+
+    # Board deduced. Calculate time to print
+    sum = 0
+    for y in range(0, height):
+        for x in range(0, width):
+            if lines[y][x] not in ['.', '#']:
+                sum += options[lines[y][x]] * (1 + y + (x * 1000))
+
+    return sum
+
+global tripped
+global found_it
+def day_09_part_02(lines):
+
+    height = len(lines)
+    width  = len(lines[0])
+
+    # Break list of strings to list of lists of characters for easier
+    # replacements
+    original = [[c for c in line] for line in lines]
+    working = [[c for c in line] for line in lines]
+
+    # All possible options for a given spot and their base print time
+    options = {'|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13}
+
+    global tripped
+    tripped = False
+
+    # DFS
+    # def try_location(visited: list(tuple(int, int)), loc: tuple(int, int)):
+
+    visited = []
+    loc = (0, 0)
+    while True:
+
+        # for line in working:
+        #     print(line)
+        # print('loc:', loc)
+        prev_loc = (1, 0) if loc == (0, 0) else visited[-1]
+        # print('prev:', prev_loc)
+        # print("-------------------------")
+
+        # if len(visited) > 0 and visited[-1] == (1, 2) and working[1][2] == '|':
+        #     global tripped
+        #     tripped = True
+
+        # if tripped:
+        #     _ = input('next')
+
+        # We will have succeeded if the next location is 'loc', and there are no
+        # unknown ('.') spaces left
+        if loc == (0, 0) and visited != []:
+            # print(len(visited))
+            if len(visited) == (width*height) - (np.array(working) == '#').sum():
+                print("found it:")
+                for line in working:
+                    print(line)
+                raise Exception("Found it")
+            else:
+                continue
+
+        if loc in visited:
+            # lmao whoops
+            return
+
+        # Handle case where this one is already defined
+        up = (loc[0] - 1, loc[1])
+        right = (loc[0], loc[1] + 1)
+        down = (loc[0] + 1, loc[1])
+        left = (loc[0], loc[1] - 1)
+        current = working[loc[0]][loc[1]]
+        if current == 'F' and prev_loc == right:
+            visited.append(loc)
+            loc = down
+            continue
+        elif current == 'F' and prev_loc == down:
+            visited.append(loc)
+            loc = right
+            continue
+        elif current == '7' and prev_loc == left:
+            visited.append(loc)
+            loc = down
+            continue
+        elif current == '7' and prev_loc == down:
+            visited.append(loc)
+            loc = left
+            continue
+        elif current == 'L' and prev_loc == up:
+            visited.append(loc)
+            loc = right
+            continue
+        elif current == 'L' and prev_loc == right:
+            visited.append(loc)
+            loc = up
+            continue
+        elif current == 'J' and prev_loc == up:
+            visited.append(loc)
+            loc = left
+            continue
+        elif current == 'J' and prev_loc == left:
+            visited.append(loc)
+            loc = up
+            continue
+        elif current == '-' and prev_loc == left:
+            visited.append(loc)
+            loc = right
+            continue
+        elif current == '-' and prev_loc == right:
+            visited.append(loc)
+            loc = left
+            continue
+        elif current == '|' and prev_loc == up:
+            visited.append(loc)
+            loc = down
+            continue
+        elif current == '|' and prev_loc == down:
+            visited.append(loc)
+            loc = up
+            continue
+
+        # Try each possible route
+        next_ = (loc[0] - 1, loc[1])    # Up
+        if next_[0] >= 0 and next_ not in visited and working[next_[0]][next_[1]] not in "#-LJ":
+            # Up is open, so we're going to try it, set the current location
+            if prev_loc[1] - loc[1] == -1:  # Came in from left
+                working[loc[0]][loc[1]] = 'J'
+            elif prev_loc[1] - loc[1] == 1: # Came in from right
+                working[loc[0]][loc[1]] = 'L'
+            else:   # Came in from below
+                working[loc[0]][loc[1]] = '|'
+            # Try going up
+            visited.append(loc)
+            loc = next_
+            continue
+        # Up failed, so try going right
+        next_ = (loc[0], loc[1] + 1)
+        if next_[1] < width and next_ not in visited and working[next_[0]][next_[1]] not in "#|FL":
+            # Right is open, so try it
+            if prev_loc[0] - loc[0] == -1:  # Came in from above
+                working[loc[0]][loc[1]] = 'L'
+            elif prev_loc[0] - loc[0] == 1:    # Came in from below
+                working[loc[0]][loc[1]] = 'F'
+            else:   # Came in from left
+                working[loc[0]][loc[1]] = '-'
+            # Try going right
+            visited.append(loc)
+            loc = next_
+            continue
+        # Up and right failed, try down
+        next_ = (loc[0] + 1, loc[1])
+        if next_[0] < height and next_ not in visited and working[next_[0]][next_[1]] not in "#-F7":
+            # Down is open, try it
+            if prev_loc[1] - loc[1] == -1:  # Came in from left
+                working[loc[0]][loc[1]] = '7'
+            elif prev_loc[1] - loc[1] == 1: # Came in from right
+                working[loc[0]][loc[1]] = 'F'
+            else:   # Came in from above
+                working[loc[0]][loc[1]] = '|'
+            # Try going down
+            visited.append(loc)
+            loc = next_
+            continue
+        # All others failed, try going left
+        next_ = (loc[0], loc[1] - 1)
+        if next_[1] >= 0 and next_ not in visited and working[next_[0]][next_[1]] not in "#|7J":
+            # Left is open, try it
+            if prev_loc[0] - loc[0] == -1:   # Came in from above
+                working[loc[0]][loc[1]] = 'J'
+            elif prev_loc[0] - loc[0] == 1:    # Came in from below
+                working[loc[0]][loc[1]] = '7'
+            else:   # Came in from right
+                working[loc[0]][loc[1]] = '-'
+            # Try going left
+            visited.append(loc)
+            loc = next_
+            continue
+        # If we get here, all 4 directions failed, so this path doesn't work
+        # Return current position to what it was and fall back
+        working[loc[0]][loc[1]] = original[loc[0]][loc[1]]
+        return False
+
+    # try:
+    try_location([], (0, 0))
+    # except:
+    #     pass
+
+    # for line in working:
+    #     print(line)
+
+    # Board deduced. Calculate time to print
+    sum = 0
+    for y in range(0, height):
+        for x in range(0, width):
+            if working[y][x] not in ['.', '#']:
+                sum += options[working[y][x]] * (1 + y + (x * 1000))
+
+    return sum
+
 if __name__ == "__main__":
     main()

@@ -207,3 +207,75 @@ class TestDay08(unittest.TestCase):
             ]),
             "edebcaac"
         )
+
+class TestDay09(unittest.TestCase):
+
+    def test_day_09_part_01_example_01(self):
+        self.assertEqual(
+            advent_of_code.day_09_part_01([
+                "F-7",
+                "|#|",
+                "L-J"
+            ]),
+            50104
+        )
+
+    def test_day_09_part_01_example_02(self):
+        self.assertEqual(
+            advent_of_code.day_09_part_01([
+                "...#..",
+                "......",
+                "F...F.",
+                "L..7..",
+                "......",
+                "...#.."
+            ]),
+            290521
+        )
+
+    def test_day_09_part_01_example_03(self):
+        self.assertEqual(
+            advent_of_code.day_09_part_01([
+                "..........",
+                ".|.F..|...",
+                "..|....-..",
+                "...L.F-..J",
+                "L...#...-.",
+                ".....-...|",
+                "..7#L..|..",
+                "|.........",
+                "..||..-.-.",
+                ".........."
+            ]),
+            1853455
+        )
+
+    def test_day_09_part_02_example_01(self):
+        self.assertEqual(
+            advent_of_code.day_09_part_02([
+                "F-7#F7",
+                "L.....",
+                "F..JF.",
+                "L..7..",
+                "F.....",
+                "L-J#LJ"
+            ]),
+            662985
+        )
+
+    # def test_day_09_part_02_example_02(self):
+    #     self.assertEqual(
+    #         advent_of_code.day_09_part_02([
+    #             "..........",
+    #             ".|.F..|...",
+    #             "..|....-..",
+    #             "...L.F-..J",
+    #             "L...#...-.",
+    #             ".....-...|",
+    #             "..7#L..|..",
+    #             "|.........",
+    #             "..||..-.-.",
+    #             ".........."
+    #         ]),
+    #         2663193
+    #     )
