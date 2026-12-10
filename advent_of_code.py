@@ -7,6 +7,7 @@ from itertools import product
 import math
 import numpy as np
 import pathlib
+from pyglm import glm
 import re
 import sympy as sp
 import sys
@@ -517,181 +518,130 @@ def day_09_part_02(lines):
         if changed == 0:
             break
 
-
-    grid = [[c for c in line] for line in lines]
-    working = [[c for c in line] for line in lines]
-
     def add(p1, p2):
         return (p1[0] + p2[0], p1[1] + p2[1])
     def subtract(p1, p2):
         return (p1[0] - p2[0], p1[1] - p2[1])
-
-    node = {
-        "pos": (0, 0),
-        "dir_in": (-1, 0),
-        "poss_neighbors": None
+    def multiply(p1, v):
+        return (p1[0] * v, p1[1] * v)
+    
+    open_dirs_by_char = {
+        '#': set(),
+        '.': set([(-1, 0), (0, 1), (1, 0), (0, -1)]),
+        '|': set([(-1, 0), (1,  0)]),
+        '-': set([( 0, 1), (0, -1)]),
+        'F': set([( 0, 1), (1,  0)]),
+        '7': set([( 0,-1), (1,  0)]),
+        'L': set([(-1, 0), (0,  1)]),
+        'J': set([(-1, 0), (0, -1)])
     }
-    path = [node]
+
+
+    grid = [[c for c in line] for line in lines]
+    working = [[c for c in line] for line in lines]
+    possible_neighbors = [[[] for c in line] for line in lines]
+    # failed_neighbors = [[[] for c in line] for line in lines]
 
     total_traces = sum([len(l) - l.count('#') for l in lines])
+    path = [(0, 0)]
+    to_try = []
 
-    path_so_far = []
-
-    def populate_neighbors(node):
-        if node["poss_neighbors"] is not None:
-            return
+    def update_possible_neighbors(p):
+        c = working[p[0]][p[1]]
         neighbors = []
-        # If this one is not a '.', we can only go out one way. Find it.
-        curr_y, curr_x = node["pos"]
-        curr_char = grid[node["pos"][0]][node["pos"][1]]
-        curr_dir = node["dir_in"]
-        if curr_char == 'F':
-            if curr_dir == (-1, 0):
-                neighbors = [{"pos": (curr_y, curr_x+1), "dir_in": (0, 1), "poss_neighbors": None}]
-            elif curr_dir == (0, -1):
-                neighbors = [{"pos": (curr_y+1, curr_x), "dir_in": (1, 0), "poss_neighbors": None}]
-        elif curr_char == '7':
-            if curr_dir == (0, 1):
-                neighbors = [{"pos": (curr_y+1, curr_x), "dir_in": (1, 0), "poss_neighbors": None}]
-            elif curr_dir == (-1, 0):
-                neighbors = [{"pos": (curr_y, curr_x-1), "dir_in": (0, -1), "poss_neighbors": None}]
-        elif curr_char == 'L':
-            if curr_dir == (1, 0):
-                neighbors = [{"pos": (curr_y, curr_x+1), "dir_in": (0, 1), "poss_neighbors": None}]
-            elif curr_dir == (0, -1):
-                neighbors = [{"pos": (curr_y-1, curr_x), "dir_in": (-1, 0), "poss_neighbors": None}]
-        elif curr_char == 'J':
-            if curr_dir == (1, 0):
-                neighbors = [{"pos": (curr_y, curr_x-1), "dir_in": (0, -1), "poss_neighbors": None}]
-            elif curr_dir == (0, 1):
-                neighbors = [{"pos": (curr_y-1, curr_x), "dir_in": (-1, 0), "poss_neighbors": None}]
-        elif curr_char == '-':
-            if curr_dir == (0, 1):
-                neighbors = [{"pos": (curr_y, curr_x+1), "dir_in": (0, 1), "poss_neighbors": None}]
-            elif curr_dir == (0, -1):
-                neighbors = [{"pos": (curr_y, curr_x-1), "dir_in": (0, -1), "poss_neighbors": None}]
-        elif curr_char == '|':
-            if curr_dir == (1, 0):
-                neighbors = [{"pos": (curr_y+1, curr_x), "dir_in": (1, 0), "poss_neighbors": None}]
-            elif curr_dir == (-1, 0):
-                neighbors = [{"pos": (curr_y-1, curr_x), "dir_in": (-1, 0), "poss_neighbors": None}]
-        else:
-            for direction in [(-1, 0), (0, 1), (1, 0), (0, -1)]:
-                neighbors.append({
-                    "pos": add(node["pos"], direction),
-                    "dir_in": direction,
-                    "poss_neighbors": None
-                })
-        # Remove any off the grid
-        neighbors = [
-            n for n in neighbors if 0 <= n["pos"][0] < height and 0 <= n["pos"][1] < width
-        ]
-        # Remove any we've already gone past
-        path_so_far = [n["pos"] for n in path]
-        neighbors = [n for n in neighbors if n["pos"] not in path_so_far]
-        node["poss_neighbors"] = []
-        for neighbor in neighbors:
-            n_pos = neighbor["pos"]
-            n_char = grid[n_pos[0]][n_pos[1]]
-            n_dir = neighbor["dir_in"]             
-            # If the neighbor is a '#', it's blocked
-            if n_char == '#':
+        # Check all bordering locations that we can connect to
+        for dir_ in open_dirs_by_char[c]:
+            n_p = add(p, dir_)
+            # Run a quick bounds check
+            if n_p[0] < 0 or n_p[0] >= height or n_p[1] < 0 or n_p[1] >= width:
                 continue
-            # Otherwise, append all open options
-            node["poss_neighbors"].append(neighbor)
+            n_c = working[n_p[0]][n_p[1]]
+            # If that direction has a connection to us, then its a good neighbor
+            if multiply(dir_, -1) in open_dirs_by_char[n_c]:
+                neighbors.append(n_p)
+        # DON'T REMOVE THESE UNTIL TRAVERSING IT
+        # neighbors -= set(path)
+        possible_neighbors[p[0]][p[1]] = neighbors
 
     while True:
-        # Continue at the end of the path
+
+        # Update working nodes
         curr_node = path[-1]
-        print("current:", curr_node["pos"])
+        prev_node = path[-2] if len(path) > 1 else None
+        update_possible_neighbors(curr_node)
 
-        # copy = [[c for c in line] for line in lines]
-        # for n in path:
-        #     copy[n["pos"][0]][n["pos"][1]] = 'X'
-        for line in working[:50]:
-            print(''.join(line[:50]))
-        # print('\n\n\n\n\n\n\n')
-        # print('len path:', len(path))
-        # print('total_traces:', total_traces)
+        # print("curr_node:", curr_node)
+        # for line in working:
+        #     print(''.join(line))
 
-
-        # Detect when we've found a solution
+        # Detect success
         if len(path) == total_traces:
-            # JFC
-            working[1][0] = 'L'
             break
 
-        # We haven't been here before, so determine possible neighbors
-        if curr_node["poss_neighbors"] is None:
-            populate_neighbors(curr_node)
-
-        # Check previous node, if there. If it has fewer than 2 possible
-        # neighbors, we cut off a path, and will never find the solution, so
-        # bail on this path
-        bail = False
-        if len(path) > 1 and path[-2]["pos"] != (0, 0):
-            # Make sure we got the neighbors. We should have, but I don't trust
-            # myself anymore
-            populate_neighbors(path[-2])
-            print("back one:", path[-2]["pos"])
-            print("back one neighbors:", path[-2]["poss_neighbors"])
-            for neighbor in path[-2]["poss_neighbors"]:
-                populate_neighbors(neighbor)
-                print("back one neighbor pos:", neighbor["pos"])
-                print("back one neighbor neighbors:", neighbor["poss_neighbors"])
-                if len(neighbor["poss_neighbors"]) < 2: # We cut off a path
-                    print("no good")
+        # If this one blocked off one behind it, bail, this will never be a solution
+        if len(path) > 1:
+            # Get the two, one, or no remaining neighbors of the previous node
+            # update_possible_neighbors(path[-2])
+            remaining = possible_neighbors[path[-2][0]][path[-2][1]]
+            # Get rid of the ones going into and out of it
+            remaining = list(set(remaining) - set(path))
+            bail = False
+            for remain in remaining:
+                # If either of these have fewer than two possible neighbors,
+                # we've cut off a path and therefore will never arrive at a
+                # solution
+                update_possible_neighbors(remain)
+                if len(possible_neighbors[remain[0]][remain[1]]) < 2:
                     bail = True
                     break
-        if curr_node["poss_neighbors"] == []:
-        # If we ran out of neighbors, this path is dead, back up
-            print("bail on this path")
-            bail = True
-        # Otherwise, try the next available one
-        else:
-            for neighbor in curr_node["poss_neighbors"]:
-                n_pos = neighbor["pos"]
-                n_char = grid[n_pos[0]][n_pos[1]]
-                n_dir = neighbor["dir_in"]  
-                # See if there's a connection, if so, we have to take it
-                if (n_dir == (-1, 0) and n_char in "|F7") or \
-                    (n_dir == ( 0, 1) and n_char in "-7J") or \
-                    (n_dir == ( 1, 0) and n_char in "|LJ") or \
-                    (n_dir == ( 0,-1) and n_char in "-FL"):
-                    curr_node["poss_neighbors"] = [neighbor]
+            if bail:
+                working[curr_node[0]][curr_node[1]] = grid[curr_node[0]][curr_node[1]]
+                path.pop()
+                continue
+
+        # If we haven't been to this location yet, get possible neighbors
+        if len(to_try) < len(path):
+            neighbors = possible_neighbors[curr_node[0]][curr_node[1]]
+            # Remove already traversed ones
+            neighbors = list(set(neighbors) - set(path))
+            # If a neighbor has an open connection to us, we MUST take it
+            for neighbor in neighbors:
+                if subtract(curr_node, neighbor) in open_dirs_by_char[working[neighbor[0]][neighbor[1]]] and working[neighbor[0]][neighbor[1]] not in '#.':
+                    to_try.append([neighbor])
                     break
+            else:                
+                to_try.append(neighbors)
+        assert(len(to_try) == len(path))
 
-            next_node = curr_node["poss_neighbors"].pop(0)
-            path.append(next_node)
-            # Change the current character to keep track of path
-            if (curr_node["dir_in"] == (1, 0) and next_node["dir_in"] == (1, 0)) or \
-               (curr_node["dir_in"] == (-1, 0) and next_node["dir_in"] == (-1, 0)):
-                working[curr_node["pos"][0]][curr_node["pos"][1]] = '|'
-            elif (curr_node["dir_in"] == (0, 1) and next_node["dir_in"] == (0, 1)) or \
-                 (curr_node["dir_in"] == (0, -1) and next_node["dir_in"] == (0, -1)):
-                working[curr_node["pos"][0]][curr_node["pos"][1]] = '-'
-            elif (curr_node["dir_in"] == (0, -1) and next_node["dir_in"] == (1, 0)) or \
-                 (curr_node["dir_in"] == (-1, 0) and next_node["dir_in"] == (0, 1)):
-                working[curr_node["pos"][0]][curr_node["pos"][1]] = 'F'
-            elif (curr_node["dir_in"] == (0, 1) and next_node["dir_in"] == (1, 0)) or \
-                 (curr_node["dir_in"] == (-1, 0) and next_node["dir_in"] == (0, -1)):
-                working[curr_node["pos"][0]][curr_node["pos"][1]] = '7'
-            elif (curr_node["dir_in"] == (1, 0) and next_node["dir_in"] == (0, 1)) or \
-                 (curr_node["dir_in"] == (0, -1) and next_node["dir_in"] == (-1, 0)):
-                working[curr_node["pos"][0]][curr_node["pos"][1]] = 'L'
-            elif (curr_node["dir_in"] == (1, 0) and next_node["dir_in"] == (0, -1)) or \
-                 (curr_node["dir_in"] == (0, 1) and next_node["dir_in"] == (-1, 0)):
-                working[curr_node["pos"][0]][curr_node["pos"][1]] = 'J'
-            else:
-                raise Exception('wtf')
-
-        if bail:
-            working[curr_node["pos"][0]][curr_node["pos"][1]] = \
-                grid[curr_node["pos"][0]][curr_node["pos"][1]]
+        # If we've exhausted all options, bail
+        if len(to_try[-1]) == 0:
+            working[curr_node[0]][curr_node[1]] = grid[curr_node[0]][curr_node[1]]
             path.pop()
+            to_try.pop()
+            continue
+        # Otherwise, try the next one
+        else:
+            next_node = to_try[-1].pop(0)
+            # Update the character at this spot to match
+            if curr_node == (0, 0):
+                dirs = [(1, 0), (0, 1)]
+            else:
+                dirs = [subtract(prev_node, curr_node), subtract(next_node, curr_node)]
+            # Find character that matches the directions
+            c = 'X'
+            for k, v in [(k, v) for k, v in open_dirs_by_char.items() if len(v) == 2]:
+                for dir_ in v:
+                    if dir_  not in dirs:
+                        break
+                else:
+                    c = k
+                    break
+            working[curr_node[0]][curr_node[1]] = c
+            path.append(next_node)
 
-        _ = input("hold")
-        print('-----------------------------------------------------------')
+        # _ = input("halt")
+        # print('------------------------------------------------------')
+
 
     # Board deduced. Calculate time to print
     total = 0
