@@ -254,7 +254,7 @@ class TestDay09(unittest.TestCase):
         self.assertEqual(
             advent_of_code.day_09_part_02([
                 "F-7#F7",
-                "L.....",
+                "......",
                 "F..JF.",
                 "L..7..",
                 "F.....",
